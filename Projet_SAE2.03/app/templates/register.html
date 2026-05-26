@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Projet Flask - Inscription</title>
+    <style>
+        body { font-family: 'Libre Baskerville', Georgia, serif; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white h-screen flex items-center justify-center p-6">
+    <div class="w-full max-w-md bg-gray-900 p-8 rounded-3xl border border-white shadow-[0_0_15px_rgba(217,70,239,0.2)]">
+        <div class="flex flex-col items-center mb-8">
+            <svg viewBox="0 0 24 24" fill="none" class="w-12 h-12 text-fuchsia-500 mb-4 drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]">
+                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="currentColor"/>
+            </svg>
+            <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-purple-600">Créer un compte</h1>
+            <p class="text-slate-400 text-sm">Inscrivez-vous pour continuer</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="mb-4 p-3 border border-white rounded-lg text-sm text-center {% if category == 'error' %}bg-rose-500/20 text-rose-400{% else %}bg-fuchsia-500/20 text-fuchsia-400{% endif %}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="/register" method="POST" class="space-y-6">
+            <div>
+                <label class="block text-xs font-bold text-fuchsia-500 uppercase mb-2">Nom d'utilisateur</label>
+                <input type="text" name="username" required
+                    class="w-full bg-gray-900 border border-white rounded-xl px-4 py-3 focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(217,70,239,0.5)] focus:outline-none transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-fuchsia-500 uppercase mb-2">Adresse E-mail</label>
+                <input type="email" name="email" required
+                    class="w-full bg-gray-900 border border-white rounded-xl px-4 py-3 focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(217,70,239,0.5)] focus:outline-none transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-fuchsia-500 uppercase mb-2">Mot de passe</label>
+                <input type="password" name="password" required
+                    class="w-full bg-gray-900 border border-white rounded-xl px-4 py-3 focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(217,70,239,0.5)] focus:outline-none transition-all">
+            </div>
+
+            <button type="submit"
+                class="w-full bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white font-bold py-3 rounded-xl border border-white hover:scale-[1.02] hover:shadow-[0_0_15px_rgba(217,70,239,0.6)] transition-all">
+                S'inscrire
+            </button>
+        </form>
+
+        <p class="mt-8 text-center text-sm text-slate-400">
+            Déjà un compte ? <a href="/login" class="text-fuchsia-400 hover:text-fuchsia-300 hover:underline">Se connecter</a>
+        </p>
+    </div>
+</body>
+</html>

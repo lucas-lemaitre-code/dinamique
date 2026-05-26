@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Projet Flask - Dashboard Crypto</title>
+    <style>
+        body {
+            font-family: 'Libre Baskerville', Georgia, serif;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 0, 0, 0.5);
+        }
+
+
+        .star-btn svg {
+            transition: all 0.3s ease;
+        }
+
+        .star-btn.favorited svg {
+            fill: #d946ef;
+            color: #d946ef;
+            filter: drop-shadow(0 0 5px rgba(217, 70, 239, 0.5));
+            transform: scale(1.1);
+        }
+
+        .star-btn:not(.favorited) svg {
+            fill: none;
+            color: #94A3B8;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 text-white h-screen flex overflow-hidden">
+
+    <div class="group relative flex h-full">
+        <div class="w-16 h-full flex flex-col items-center py-4 border-r border-white bg-gray-900 z-50 justify-between">
+            <a href="{{ url_for('home') }}"
+                class="p-3 bg-fuchsia-500/20 border border-white rounded-xl text-fuchsia-400 hover:bg-fuchsia-500 hover:text-black transition-colors">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-6 h-6" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                </svg>
+            </a>
+
+            <div class="flex flex-col items-center space-y-4 mb-4">
+                <div
+                    class="w-10 h-10 rounded-full bg-gradient-to-tr from-fuchsia-600 to-purple-800 border border-white flex items-center justify-center font-bold shadow-lg shadow-fuchsia-500/40">
+                    {{ session['username'][0]|upper if session['username'] else '?' }}
+                </div>
+            </div>
+        </div>
+
+        <aside
+            class="absolute left-16 top-0 h-full w-0 group-hover:w-64 bg-gray-900 transition-all duration-300 ease-in-out overflow-hidden z-40 flex flex-col shadow-[10px_0_15px_rgba(217,70,239,0.1)] border-r border-white">
+            <div class="w-64 flex flex-col h-full p-6">
+                <h2
+                    class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-purple-600 mb-6">
+                    Menu</h2>
+                <div class="flex-1 space-y-4">
+                    <a href="{{ url_for('home') }}"
+                        class="block w-full text-left px-4 py-2 bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/50 rounded-lg font-bold">Dashboard
+                        Crypto</a>
+                    {% if session.get('role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}"
+                        class="block w-full text-left px-4 py-2 text-slate-300 hover:bg-fuchsia-500/10 hover:text-fuchsia-400 rounded-lg transition-colors">Administration</a>
+                    {% endif %}
+                </div>
+                <div class="pt-4 border-t border-white/20">
+                    <a href="{{ url_for('logout') }}"
+                        class="flex items-center space-x-3 text-slate-400 hover:text-rose-400 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                            </path>
+                        </svg>
+                        <span>Déconnexion</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+
+    <main class="flex-1 flex flex-col h-full overflow-y-auto custom-scrollbar p-8">
+        <header class="mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+            <div>
+                <h1
+                    class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400 mb-2">
+                    Marchés Crypto</h1>
+                <p class="text-slate-400">Suivez vos actifs favoris et recevez des alertes e-mail lors des hausses de
+                    prix.</p>
+            </div>
+            <div class="text-right">
+                <span
+                    class="inline-block px-4 py-2 rounded-full border border-fuchsia-500/40 bg-fuchsia-500/10 text-sm text-fuchsia-400">
+                    Mise à jour en temps réel
+                </span>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div
+            class="mb-8 p-3 border border-white rounded-lg text-sm text-center {% if category == 'error' %}bg-rose-500/20 text-rose-400{% else %}bg-fuchsia-500/20 text-fuchsia-400{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+
+        <div class="mb-8 max-w-xl">
+            <label for="crypto-select"
+                class="block text-sm font-bold text-fuchsia-400 uppercase tracking-widest mb-3">Sélectionnez une
+                cryptomonnaie à analyser</label>
+            <div class="relative">
+                <select id="crypto-select"
+                    class="w-full appearance-none bg-gray-900 border border-white rounded-xl px-4 py-4 text-white text-lg font-bold focus:border-fuchsia-500 focus:shadow-[0_0_15px_rgba(217,70,239,0.5)] focus:outline-none cursor-pointer">
+                    {% for crypto in cryptos %}
+                    <option value="{{ crypto.symbol }}" data-name="{{ crypto.name }}">{{ crypto.name }} ({{
+                        crypto.symbol|upper }})</option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-fuchsia-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+
+        <div
+            class="bg-gray-900 border border-white rounded-3xl p-8 shadow-[0_0_20px_rgba(255,255,255,0.05)] relative flex flex-col w-full min-h-[400px]">
+
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h2 id="card-name" class="text-3xl font-bold text-slate-100 capitalize">--</h2>
+                    <p id="card-symbol" class="text-fuchsia-400 uppercase text-sm tracking-widest mt-1">--</p>
+                </div>
+
+
+                <button id="favorite-btn" class="star-btn p-3 rounded-full hover:bg-white/10 transition-colors"
+                    title="Activer l'alerte e-mail">
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="mb-8 flex items-baseline gap-4">
+                <p class="text-5xl font-bold text-white" id="card-price">-- €</p>
+                <p class="text-lg font-bold" id="card-change">-- % (24h)</p>
+            </div>
+
+
+            <div class="flex-1 w-full relative h-[300px]">
+                <canvas id="main-chart"></canvas>
+            </div>
+
+            <div id="loading-overlay"
+                class="absolute inset-0 bg-gray-900/80 flex items-center justify-center rounded-3xl z-10 hidden">
+                <div class="w-12 h-12 border-4 border-fuchsia-500 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+        </div>
+
+
+        <div class="mt-12">
+            <h3 class="text-xl font-bold text-slate-100 mb-6 flex items-center gap-3">
+                <svg class="w-6 h-6 text-fuchsia-500" viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                        d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                </svg>
+                Vos Alertes Actives
+            </h3>
+            <div class="flex flex-wrap gap-4" id="favorites-list">
+
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const CG_TO_BINANCE = {
+            'bitcoin': 'BTCEUR', 'ethereum': 'ETHEUR', 'solana': 'SOLEUR',
+            'ripple': 'XRPEUR', 'cardano': 'ADAEUR', 'polkadot': 'DOTEUR',
+            'dogecoin': 'DOGEEUR', 'chainlink': 'LINKEUR', 'litecoin': 'LTCEUR',
+            'stellar': 'XLMEUR', 'monero': 'XMRUSDT', 'tron': 'TRXEUR',
+            'avalanche-2': 'AVAXEUR', 'matic-network': 'MATICEUR', 'cosmos': 'ATOMEUR'
+        };
+
+        // Data injected from Flask
+        const userFavorites = new Set({{ favorites | tojson }});
+        const cryptoSelect = document.getElementById('crypto-select');
+        let currentChart = null;
+
+        // Elements
+        const favoriteBtn = document.getElementById('favorite-btn');
+        const cardName = document.getElementById('card-name');
+        const cardSymbol = document.getElementById('card-symbol');
+        const cardPrice = document.getElementById('card-price');
+        const cardChange = document.getElementById('card-change');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const favoritesContainer = document.getElementById('favorites-list');
+
+        function updateFavoritesList() {
+            favoritesContainer.innerHTML = '';
+            if (userFavorites.size === 0) {
+                favoritesContainer.innerHTML = '<p class="text-slate-500 text-sm italic">Aucune alerte configurée.</p>';
+                return;
+            }
+
+            const binanceSymbols = Array.from(userFavorites).map(sym => CG_TO_BINANCE[sym]).filter(Boolean);
+
+            userFavorites.forEach(sym => {
+                const el = document.createElement('div');
+                el.id = `fav-badge-${sym}`;
+                el.className = 'px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-full text-slate-400 font-bold uppercase text-sm tracking-wider animate-pulse';
+                el.textContent = sym + ' (...)';
+                favoritesContainer.appendChild(el);
+            });
+
+            if (binanceSymbols.length === 0) return;
+
+            const symbolsJson = '["' + binanceSymbols.join('","') + '"]';
+
+            fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbolsJson}`)
+                .then(res => res.json())
+                .then(data => {
+                    userFavorites.forEach(sym => {
+                        const el = document.getElementById(`fav-badge-${sym}`);
+                        if (!el) return;
+
+                        el.classList.remove('bg-slate-800/50', 'border-slate-700', 'text-slate-400', 'animate-pulse');
+
+                        const bSym = CG_TO_BINANCE[sym];
+                        const cryptoData = data.find(item => item.symbol === bSym);
+
+                        if (cryptoData) {
+                            const change24h = parseFloat(cryptoData.priceChangePercent);
+                            if (change24h > 0) {
+                                el.classList.add('bg-emerald-500/10', 'border-emerald-500/40', 'text-emerald-400', 'shadow-[0_0_10px_rgba(16,185,129,0.2)]');
+                                el.innerHTML = `${sym} <span class="text-xs opacity-80 ml-1">+${change24h.toFixed(2)}%</span>`;
+                            } else if (change24h < 0) {
+                                el.classList.add('bg-rose-500/10', 'border-rose-500/40', 'text-rose-400', 'shadow-[0_0_10px_rgba(244,63,94,0.2)]');
+                                el.innerHTML = `${sym} <span class="text-xs opacity-80 ml-1">${change24h.toFixed(2)}%</span>`;
+                            } else {
+                                el.classList.add('bg-slate-500/10', 'border-slate-500/40', 'text-slate-400');
+                                el.innerHTML = `${sym} <span class="text-xs opacity-80 ml-1">0.00%</span>`;
+                            }
+                        } else {
+                            // Fallback if data missing
+                            el.classList.add('bg-fuchsia-500/10', 'border-fuchsia-500/30', 'text-fuchsia-400');
+                            el.textContent = sym;
+                        }
+                    });
+                })
+                .catch(e => {
+                    console.log('Error fetching Binance 24h change', e);
+                    userFavorites.forEach(sym => {
+                        const el = document.getElementById(`fav-badge-${sym}`);
+                        if (el) {
+                            el.classList.remove('bg-slate-800/50', 'border-slate-700', 'text-slate-400', 'animate-pulse');
+                            el.classList.add('bg-fuchsia-500/10', 'border-fuchsia-500/30', 'text-fuchsia-400');
+                            el.textContent = sym;
+                        }
+                    });
+                });
+        }
+
+        function toggleFavorite() {
+            const symbol = cryptoSelect.value;
+            fetch('/api/favorites/toggle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ symbol: symbol })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'added') {
+                        favoriteBtn.classList.add('favorited');
+                        userFavorites.add(symbol);
+                    } else {
+                        favoriteBtn.classList.remove('favorited');
+                        userFavorites.delete(symbol);
+                    }
+                    updateFavoritesList();
+                })
+                .catch(error => console.error('Erreur:', error));
+        }
+
+        favoriteBtn.addEventListener('click', toggleFavorite);
+
+        function loadCryptoData(symbol, name) {
+            loadingOverlay.classList.remove('hidden');
+
+            cardName.textContent = name;
+            cardSymbol.textContent = symbol;
+
+            // Update favorite button visual state
+            if (userFavorites.has(symbol)) {
+                favoriteBtn.classList.add('favorited');
+            } else {
+                favoriteBtn.classList.remove('favorited');
+            }
+
+            const bSym = CG_TO_BINANCE[symbol];
+            if (!bSym) {
+                loadingOverlay.classList.add('hidden');
+                return;
+            }
+
+            // 1. Fetch current price and 24h change
+            fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${bSym}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.lastPrice) {
+                        const price = parseFloat(data.lastPrice);
+                        const change = parseFloat(data.priceChangePercent);
+
+                        // Format price better for small values
+                        const formattedPrice = price < 1 ? price.toFixed(4) : price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        cardPrice.innerText = `${formattedPrice} €`;
+
+                        if (change > 0) {
+                            cardChange.innerText = `+${change.toFixed(2)}% (24h)`;
+                            cardChange.className = 'text-lg font-bold text-fuchsia-400';
+                        } else {
+                            cardChange.innerText = `${change.toFixed(2)}% (24h)`;
+                            cardChange.className = 'text-lg font-bold text-rose-500';
+                        }
+                    }
+                }).catch(e => console.log('Error Binance simple price', e));
+
+            // 2. Fetch 7 days history for chart (14 points of 12h)
+            fetch(`https://api.binance.com/api/v3/klines?symbol=${bSym}&interval=12h&limit=14`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        const labels = data.map(p => {
+                            const d = new Date(p[0]);
+                            return `${d.getDate()}/${d.getMonth() + 1} ${d.getHours()}:00`;
+                        });
+                        const dataPoints = data.map(p => parseFloat(p[4])); // Close price
+
+                        const isPositive = dataPoints[dataPoints.length - 1] >= dataPoints[0];
+                        const lineColor = isPositive ? '#d946ef' : '#f43f5e'; // Fuchsia or Rose
+                        const bgColor = isPositive ? 'rgba(217, 70, 239, 0.1)' : 'rgba(244, 63, 94, 0.1)';
+
+                        const ctx = document.getElementById('main-chart').getContext('2d');
+
+                        // Destroy previous chart instance if exists
+                        if (currentChart) {
+                            currentChart.destroy();
+                        }
+
+                        currentChart = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    data: dataPoints,
+                                    borderColor: lineColor,
+                                    backgroundColor: bgColor,
+                                    borderWidth: 2,
+                                    pointRadius: 0,
+                                    pointHoverRadius: 6,
+                                    fill: true,
+                                    tension: 0.4
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        mode: 'index',
+                                        intersect: false,
+                                        callbacks: {
+                                            label: function (context) {
+                                                let label = context.parsed.y || '';
+                                                if (label) {
+                                                    label = label.toLocaleString() + ' €';
+                                                }
+                                                return label;
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: { display: false },
+                                    y: {
+                                        display: true,
+                                        beginAtZero: false,
+                                        grid: { color: 'rgba(255,255,255,0.05)' },
+                                        ticks: { color: '#94A3B8' }
+                                    }
+                                },
+                                interaction: {
+                                    mode: 'nearest',
+                                    axis: 'x',
+                                    intersect: false
+                                }
+                            }
+                        });
+                    }
+                    loadingOverlay.classList.add('hidden');
+                }).catch(e => {
+                    console.log('Rate limit coinGecko market chart');
+                    loadingOverlay.classList.add('hidden');
+                });
+        }
+
+        cryptoSelect.addEventListener('change', (e) => {
+            const selectedOption = e.target.options[e.target.selectedIndex];
+            loadCryptoData(e.target.value, selectedOption.dataset.name);
+        });
+
+        // Init initial view
+        updateFavoritesList();
+        if (cryptoSelect.options.length > 0) {
+            const selectedOption = cryptoSelect.options[cryptoSelect.selectedIndex];
+            loadCryptoData(cryptoSelect.value, selectedOption.dataset.name);
+        }
+    </script>
+</body>
+
+</html>

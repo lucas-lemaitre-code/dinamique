@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Projet Flask - Connexion</title>
+    <style>
+        body { font-family: 'Libre Baskerville', Georgia, serif; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white h-screen flex items-center justify-center p-6">
+    <div class="w-full max-w-md bg-gray-900 p-8 rounded-3xl border border-white shadow-[0_0_15px_rgba(217,70,239,0.2)]">
+        <div class="flex flex-col items-center mb-8">
+            <svg viewBox="0 0 512 512" fill="currentColor" class="w-12 h-12 text-fuchsia-500 mb-4 drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]">
+                <path d="M504 256c0 136.967-111.033 248-248 248S8 392.967 8 256 119.033 8 256 8s248 111.033 248 248zm-141.651-35.33c4.937-32.999-20.196-50.739-54.55-62.573l11.146-44.702-27.213-6.781-10.851 43.524c-7.154-1.783-14.502-3.464-21.803-5.13l10.929-43.81-27.198-6.781-11.153 44.686c-5.922-1.349-11.735-2.682-17.377-4.084l.031-.14-37.53-9.37-7.239 29.062s20.191 4.627 19.765 4.913c11.022 2.751 15.032 9.697 14.68 15.34l-14.7 58.966c-1.575 1.564-4.838 3.968-10.057 2.661.327.42-19.765-4.932-19.765-4.932l-13.606 31.401 35.539 8.868c7.345 1.83 14.819 3.754 22.186 5.568l-11.233 45.05 27.206 6.781 11.238-45.086c7.58 1.996 14.937 3.864 22.127 5.679l-11.196 44.978 27.213 6.781 11.298-45.31c47.271 8.974 82.809 5.378 97.989-39.734 12.235-36.335-1.228-57.254-26.852-70.835 19.167-4.417 33.551-15.029 37.073-38.384zm-64.444 68.641c-8.995 36.108-69.75 16.634-89.479 11.714l15.659-62.805c19.729 4.92 83.327 13.045 73.82 51.091zm7.151-89.919c-8.151 32.705-58.406 15.938-74.838 11.836l14.218-57.016c16.425 4.093 69.248 10.635 60.62 45.18z"/>
+            </svg>
+            <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-purple-600">Bienvenue</h1>
+            <p class="text-slate-400 text-sm">Connectez-vous à votre compte</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="mb-4 p-3 border border-white rounded-lg text-sm text-center {% if category == 'error' %}bg-rose-500/20 text-rose-400{% else %}bg-fuchsia-500/20 text-fuchsia-400{% endif %}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="/login" method="POST" class="space-y-6">
+            <div>
+                <label class="block text-xs font-bold text-fuchsia-500 uppercase mb-2">Nom d'utilisateur</label>
+                <input type="text" name="username" required
+                    class="w-full bg-gray-900 border border-white rounded-xl px-4 py-3 focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(217,70,239,0.5)] focus:outline-none transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-fuchsia-500 uppercase mb-2">Mot de passe</label>
+                <input type="password" name="password" required
+                    class="w-full bg-gray-900 border border-white rounded-xl px-4 py-3 focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(217,70,239,0.5)] focus:outline-none transition-all">
+            </div>
+
+            <button type="submit"
+                class="w-full bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white font-bold py-3 rounded-xl border border-white hover:scale-[1.02] hover:shadow-[0_0_15px_rgba(217,70,239,0.6)] transition-all">
+                Se connecter
+            </button>
+        </form>
+
+        <p class="mt-8 text-center text-sm text-slate-400">
+            Pas encore de compte ? <a href="/register" class="text-fuchsia-400 hover:text-fuchsia-300 hover:underline">S'inscrire</a>
+        </p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Projet Flask - Administration</title>
+    <style>
+        body {
+            font-family: 'Libre Baskerville', Georgia, serif;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 text-white min-h-screen p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="flex justify-between items-center mb-12 border-b border-white pb-6">
+            <div>
+                <h1
+                    class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-purple-600">
+                    Tableau de Bord Admin</h1>
+                <p class="text-slate-400 text-sm mt-2">Surveillance globale de l'écosystème Projet Flask</p>
+            </div>
+            <a href="{{ url_for('home') }}"
+                class="flex items-center space-x-2 bg-fuchsia-500/20 text-fuchsia-400 px-4 py-2 rounded-lg border border-fuchsia-500/50 hover:bg-fuchsia-500 hover:text-black transition-colors group">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    class="w-5 h-5 group-hover:-translate-x-1 transition-transform" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span class="font-bold">Retour au Dashboard</span>
+            </a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div
+            class="mb-4 p-3 border border-white rounded-lg text-sm text-center {% if category == 'error' %}bg-rose-500/20 text-rose-400{% else %}bg-fuchsia-500/20 text-fuchsia-400{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            <!-- Card 1 : Utilisateurs -->
+            <div
+                class="bg-gray-900 border border-white p-6 rounded-2xl shadow-[0_0_15px_rgba(217,70,239,0.1)] relative overflow-hidden group hover:shadow-[0_0_20px_rgba(217,70,239,0.3)] transition-all">
+                <h3 class="text-fuchsia-400 text-xs uppercase tracking-widest mb-2 font-bold z-10 relative">Total
+                    Utilisateurs</h3>
+                <p class="text-5xl font-bold text-slate-100 z-10 relative">{{ stats.users }}</p>
+            </div>
+
+            <!-- Card 2 : Favoris -->
+            <div
+                class="bg-gray-900 border border-white p-6 rounded-2xl shadow-[0_0_15px_rgba(217,70,239,0.1)] relative overflow-hidden group hover:shadow-[0_0_20px_rgba(217,70,239,0.3)] transition-all">
+                <h3 class="text-fuchsia-400 text-xs uppercase tracking-widest mb-2 font-bold z-10 relative">Total
+                    Alertes Actives</h3>
+                <p class="text-5xl font-bold text-slate-100 z-10 relative">{{ stats.favorites }}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            <!-- Tableau des cryptos -->
+            <div
+                class="bg-gray-900 border border-white rounded-2xl shadow-[0_0_15px_rgba(255,255,255,0.05)] overflow-hidden flex flex-col h-full">
+                <div class="p-6 border-b border-white/20 bg-fuchsia-500/5">
+                    <h2 class="text-xl font-medium text-slate-200">Cryptos disponibles</h2>
+                    <p class="text-xs text-slate-400 mt-1">Gérer les cryptomonnaies que les clients peuvent voir
+                        (utiliser l'ID de CoinGecko, ex: bitcoin, ethereum, solana, ripple)</p>
+                </div>
+
+                <div class="p-4 border-b border-white/20">
+                    <form action="{{ url_for('admin_add_crypto') }}" method="POST" class="flex gap-2">
+                        <input type="text" name="symbol" placeholder="Symbole (ex: bitcoin)" required
+                            class="flex-1 bg-gray-900 border border-white rounded-lg px-3 py-2 focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(217,70,239,0.5)] focus:outline-none text-sm">
+                        <input type="text" name="name" placeholder="Nom (ex: Bitcoin)" required
+                            class="flex-1 bg-gray-900 border border-white rounded-lg px-3 py-2 focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(217,70,239,0.5)] focus:outline-none text-sm">
+                        <button type="submit"
+                            class="bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white border border-white px-4 py-2 rounded-lg font-bold hover:scale-105 hover:shadow-[0_0_15px_rgba(217,70,239,0.6)] transition-all text-sm">Ajouter</button>
+                    </form>
+                </div>
+
+                <div class="overflow-y-auto custom-scrollbar flex-1 max-h-64 p-4">
+                    <ul class="space-y-2">
+                        {% for crypto in cryptos %}
+                        <li
+                            class="flex justify-between items-center bg-gray-900 p-3 rounded-lg border border-white/20 hover:border-fuchsia-500/50 transition-colors">
+                            <div>
+                                <span class="font-bold text-slate-200">{{ crypto.name }}</span>
+                                <span class="text-xs text-fuchsia-400 ml-2">({{ crypto.symbol }})</span>
+                            </div>
+                            <form action="{{ url_for('admin_remove_crypto', symbol=crypto.symbol) }}" method="POST">
+                                <button type="submit"
+                                    class="text-rose-400 hover:text-white text-sm font-bold bg-rose-900/30 border border-rose-500/50 hover:bg-rose-500 px-3 py-1 rounded-md transition-colors"
+                                    onclick="return confirm('Retirer cette crypto ?')">X</button>
+                            </form>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tableau des Utilisateurs -->
+            <div
+                class="bg-gray-900 border border-white rounded-2xl shadow-[0_0_15px_rgba(255,255,255,0.05)] overflow-hidden h-full">
+                <div class="p-6 border-b border-white/20 bg-fuchsia-500/5">
+                    <h2 class="text-xl font-medium text-slate-200">Liste des Utilisateurs</h2>
+                </div>
+                <div class="overflow-y-auto custom-scrollbar max-h-80">
+                    <table class="w-full text-left border-collapse">
+                        <thead
+                            class="bg-gray-900 text-fuchsia-400 text-xs uppercase tracking-widest sticky top-0 border-b border-white/20">
+                            <tr>
+                                <th class="px-6 py-3 font-medium">Pseudo</th>
+                                <th class="px-6 py-3 font-medium">Email</th>
+                                <th class="px-6 py-3 font-medium">Rôle</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/10">
+                            {% for user in users %}
+                            <tr class="hover:bg-fuchsia-500/10 transition-colors">
+                                <td class="px-6 py-3">
+                                    <span class="font-medium text-slate-200">{{ user.username }}</span>
+                                </td>
+                                <td class="px-6 py-3 text-slate-400 text-sm">
+                                    {{ user.email }}
+                                </td>
+                                <td class="px-6 py-3">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide border
+                                        {% if user.role == 'admin' %}
+                                            bg-rose-900/30 text-rose-400 border-rose-500/50 shadow-[0_0_10px_rgba(244,63,94,0.2)]
+                                        {% else %}
+                                            bg-purple-900/30 text-purple-400 border-purple-500/50
+                                        {% endif %}">
+                                        {{ user.role }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
